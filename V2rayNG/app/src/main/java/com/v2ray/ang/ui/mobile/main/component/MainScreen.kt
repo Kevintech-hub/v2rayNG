@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -53,6 +54,11 @@ fun MainScreen(
     val isRunning = uiState.isRunning
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
+    val selectedServersFlow = remember(uiState.selectedGroupId, mainViewModel) {
+        mainViewModel.serversForGroup(uiState.selectedGroupId)
+    }
+    val selectedServer = selectedServersFlow.collectAsStateWithLifecycle().value
+        .firstOrNull { it.guid == selectedGuid }
     val doubleColumnDisplay = uiState.doubleColumnDisplay
     val confirmRemove = uiState.confirmRemove
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
@@ -209,6 +215,19 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
+                        MainConnectionCard(
+                            statusText = displayText,
+                            isRunning = isRunning,
+                            isTesting = uiState.isTesting,
+                            selectedServerName = selectedServer?.profile?.remarks.orEmpty(),
+                            protocol = selectedServer?.profile?.configType?.name.orEmpty(),
+                            testDelayMillis = selectedServer?.testDelayMillis ?: 0L,
+                            onTestConnection = { onAction(MainAction.TestCurrentServer) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+
                         if (groups.size > 1) {
                             GroupTabBar(
                                 groups = groups,
